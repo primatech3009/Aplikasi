@@ -1,0 +1,300 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default-Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Hardened Global Helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBootstrappedAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             'email' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'prima.tech3009@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() ||
+             (isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid)));
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidDateKey(value) {
+      return value is string && value.size() == 10 && value.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$');
+    }
+
+    function isValidTimeText(value) {
+      return value is string && value.size() == 5 && value.matches('^[0-2][0-9]:[0-5][0-9]$');
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidAdminMember(data, adminUid) {
+      return data.userId is string &&
+             data.userId == adminUid &&
+             data.email is string &&
+             data.email.size() >= 3 &&
+             data.email.size() <= 120 &&
+             data.addedBy is string &&
+             data.addedBy.size() >= 1 &&
+             data.addedBy.size() <= 120 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidEmployeeProfile(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.fullName is string &&
+             data.fullName.size() >= 1 &&
+             data.fullName.size() <= 80 &&
+             data.email is string &&
+             data.email.size() <= 120 &&
+             data.employeeCode is string &&
+             data.employeeCode.size() >= 2 &&
+             data.employeeCode.size() <= 24 &&
+             data.department is string &&
+             data.department.size() >= 1 &&
+             data.department.size() <= 50 &&
+             data.jobTitle is string &&
+             data.jobTitle.size() >= 1 &&
+             data.jobTitle.size() <= 60 &&
+             isValidTimeText(data.shiftStart) &&
+             isValidTimeText(data.shiftEnd) &&
+             data.annualLeaveQuota is int &&
+             data.annualLeaveQuota >= 0 &&
+             data.annualLeaveQuota <= 60 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidAttendanceRecord(data, userId, dateKey) {
+      return data.userId is string &&
+             data.userId == userId &&
+             isValidDateKey(data.dateKey) &&
+             data.dateKey == dateKey &&
+             data.workMode in ['WFO', 'WFH', 'DINAS'] &&
+             data.arrivalStatus in ['TEPAT_WAKTU', 'TERLAMBAT'] &&
+             data.sessionStatus in ['AKTIF', 'SELESAI'] &&
+             isValidTimeText(data.checkInTimeText) &&
+             data.checkInEpochMs is int &&
+             data.checkInEpochMs >= 1700000000000 &&
+             data.checkInEpochMs <= 4102444800000 &&
+             data.checkInLocation is string &&
+             data.checkInLocation.size() >= 1 &&
+             data.checkInLocation.size() <= 120 &&
+             (!('checkInNote' in data) || (data.checkInNote is string && data.checkInNote.size() <= 200)) &&
+             (!('checkOutTimeText' in data) || isValidTimeText(data.checkOutTimeText)) &&
+             (!('checkOutEpochMs' in data) || (data.checkOutEpochMs is int && data.checkOutEpochMs >= data.checkInEpochMs && data.checkOutEpochMs <= 4102444800000)) &&
+             (!('checkOutLocation' in data) || (data.checkOutLocation is string && data.checkOutLocation.size() >= 1 && data.checkOutLocation.size() <= 120)) &&
+             (!('checkOutNote' in data) || (data.checkOutNote is string && data.checkOutNote.size() <= 200)) &&
+             data.workDurationMinutes is int &&
+             data.workDurationMinutes >= 0 &&
+             data.workDurationMinutes <= 1440 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidLeaveRequest(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.leaveType in ['CUTI_TAHUNAN', 'SAKIT', 'IZIN'] &&
+             isValidDateKey(data.startDateKey) &&
+             isValidDateKey(data.endDateKey) &&
+             data.endDateKey >= data.startDateKey &&
+             data.totalDays is int &&
+             data.totalDays >= 1 &&
+             data.totalDays <= 30 &&
+             data.reason is string &&
+             data.reason.size() >= 3 &&
+             data.reason.size() <= 300 &&
+             data.requestStatus in ['DIAJUKAN', 'DISETUJUI', 'DITOLAK', 'DIBATALKAN'] &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 200)) &&
+             (!('reviewedBy' in data) || (data.reviewedBy is string && data.reviewedBy.size() >= 1 && data.reviewedBy.size() <= 120)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    // 4. Collection Group Rules (Admin Dashboard Queries)
+    match /{path=**}/attendances/{dateKey} {
+      allow list: if isAdmin();
+    }
+
+    match /{path=**}/leaveRequests/{requestId} {
+      allow list: if isAdmin();
+    }
+
+    // 5. Admin Membership Collection
+    match /admins/{adminUid} {
+      allow get: if (isOwner(adminUid) || isAdmin()) && isValidId(adminUid);
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+                       isValidId(adminUid) &&
+                       incoming().keys().hasAll(['userId', 'email', 'addedBy', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'email', 'addedBy', 'createdAt']) &&
+                       isValidAdminMember(incoming(), adminUid);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(adminUid);
+    }
+
+    // 6. Employee Profiles & Subcollections
+    match /users/{userId} {
+      allow get: if (isOwner(userId) || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin();
+
+      allow create: if isOwner(userId) &&
+                       isValidId(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'fullName', 'email', 'employeeCode',
+                         'department', 'jobTitle', 'shiftStart', 'shiftEnd',
+                         'annualLeaveQuota', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'fullName', 'email', 'employeeCode',
+                         'department', 'jobTitle', 'shiftStart', 'shiftEnd',
+                         'annualLeaveQuota', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidEmployeeProfile(incoming(), userId);
+
+      allow update: if (isOwner(userId) || isAdmin()) &&
+                       isValidId(userId) &&
+                       isValidEmployeeProfile(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().email == existing().email &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'fullName', 'employeeCode', 'department', 'jobTitle',
+                         'shiftStart', 'shiftEnd', 'annualLeaveQuota', 'updatedAt'
+                       ]);
+
+      allow delete: if false;
+
+      match /attendances/{dateKey} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(dateKey);
+        allow list: if isOwner(userId) || isAdmin();
+
+        // Action: Check-In (Create)
+        allow create: if isOwner(userId) &&
+                         isValidId(dateKey) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().sessionStatus == 'AKTIF' &&
+                         incoming().workDurationMinutes == 0 &&
+                         incoming().keys().hasAll([
+                           'userId', 'dateKey', 'workMode', 'arrivalStatus', 'sessionStatus',
+                           'checkInTimeText', 'checkInEpochMs', 'checkInLocation',
+                           'workDurationMinutes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'dateKey', 'workMode', 'arrivalStatus', 'sessionStatus',
+                           'checkInTimeText', 'checkInEpochMs', 'checkInLocation', 'checkInNote',
+                           'workDurationMinutes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidAttendanceRecord(incoming(), userId, dateKey);
+
+        // Action: Check-Out (Update with Terminal State Lock + Admin Override)
+        allow update: if isValidId(dateKey) &&
+                         isValidAttendanceRecord(incoming(), userId, dateKey) &&
+                         incoming().userId == existing().userId &&
+                         incoming().dateKey == existing().dateKey &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (
+                             isOwner(userId) &&
+                             existing().sessionStatus == 'AKTIF' &&
+                             incoming().sessionStatus == 'SELESAI' &&
+                             'checkOutTimeText' in incoming() &&
+                             'checkOutEpochMs' in incoming() &&
+                             'checkOutLocation' in incoming() &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'sessionStatus', 'checkOutTimeText', 'checkOutEpochMs',
+                               'checkOutLocation', 'checkOutNote', 'workDurationMinutes', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             isAdmin() &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'workMode', 'arrivalStatus', 'sessionStatus',
+                               'checkOutTimeText', 'checkOutEpochMs',
+                               'checkOutLocation', 'checkOutNote', 'workDurationMinutes', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if false;
+      }
+
+      match /leaveRequests/{requestId} {
+        allow get: if (isOwner(userId) || isAdmin()) && isValidId(requestId);
+        allow list: if isOwner(userId) || isAdmin();
+
+        allow create: if isOwner(userId) &&
+                         isValidId(requestId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().requestStatus == 'DIAJUKAN' &&
+                         incoming().keys().hasAll([
+                           'userId', 'leaveType', 'startDateKey', 'endDateKey',
+                           'totalDays', 'reason', 'requestStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'leaveType', 'startDateKey', 'endDateKey',
+                           'totalDays', 'reason', 'requestStatus', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidLeaveRequest(incoming(), userId);
+
+        // Action: Employee Cancel OR Admin Approve/Reject
+        allow update: if isValidId(requestId) &&
+                         isValidLeaveRequest(incoming(), userId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         (
+                           (
+                             isOwner(userId) &&
+                             existing().requestStatus == 'DIAJUKAN' &&
+                             incoming().requestStatus == 'DIBATALKAN' &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'requestStatus', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             isAdmin() &&
+                             incoming().requestStatus in ['DISETUJUI', 'DITOLAK'] &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'requestStatus', 'adminNote', 'reviewedBy', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isOwner(userId) &&
+                         isValidId(requestId) &&
+                         existing().requestStatus == 'DIAJUKAN';
+      }
+    }
+  }
+}

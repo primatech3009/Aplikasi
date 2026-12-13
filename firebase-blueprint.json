@@ -1,0 +1,268 @@
+{
+  "entities": {
+    "EmployeeProfile": {
+      "title": "EmployeeProfile",
+      "description": "Profil karyawan dan jadwal shift kerja.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengguna Firebase Auth pemilik profil."
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Nama lengkap karyawan."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email akun Google karyawan."
+        },
+        "employeeCode": {
+          "type": "string",
+          "description": "Nomor induk atau kode karyawan."
+        },
+        "department": {
+          "type": "string",
+          "description": "Divisi atau departemen karyawan."
+        },
+        "jobTitle": {
+          "type": "string",
+          "description": "Jabatan karyawan."
+        },
+        "shiftStart": {
+          "type": "string",
+          "description": "Jam mulai kerja format HH:mm."
+        },
+        "shiftEnd": {
+          "type": "string",
+          "description": "Jam selesai kerja format HH:mm."
+        },
+        "annualLeaveQuota": {
+          "type": "integer",
+          "description": "Kuota cuti tahunan dalam hari."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembuatan profil (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Waktu pembaruan profil (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "employeeCode",
+        "department",
+        "jobTitle",
+        "shiftStart",
+        "shiftEnd",
+        "annualLeaveQuota",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AttendanceRecord": {
+      "title": "AttendanceRecord",
+      "description": "Catatan absensi harian karyawan (check-in dan check-out).",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengguna pemilik absensi."
+        },
+        "dateKey": {
+          "type": "string",
+          "description": "Kunci tanggal format yyyy-MM-dd."
+        },
+        "workMode": {
+          "type": "string",
+          "enum": ["WFO", "WFH", "DINAS"],
+          "description": "Mode kerja saat absen."
+        },
+        "arrivalStatus": {
+          "type": "string",
+          "enum": ["TEPAT_WAKTU", "TERLAMBAT"],
+          "description": "Status ketepatan waktu masuk."
+        },
+        "sessionStatus": {
+          "type": "string",
+          "enum": ["AKTIF", "SELESAI"],
+          "description": "Status sesi absensi harian."
+        },
+        "checkInTimeText": {
+          "type": "string",
+          "description": "Jam check-in format HH:mm."
+        },
+        "checkInEpochMs": {
+          "type": "integer",
+          "description": "Epoch milidetik saat check-in."
+        },
+        "checkInLocation": {
+          "type": "string",
+          "description": "Label atau koordinat lokasi check-in."
+        },
+        "checkInNote": {
+          "type": "string",
+          "description": "Catatan opsional saat check-in."
+        },
+        "checkOutTimeText": {
+          "type": "string",
+          "description": "Jam check-out format HH:mm."
+        },
+        "checkOutEpochMs": {
+          "type": "integer",
+          "description": "Epoch milidetik saat check-out."
+        },
+        "checkOutLocation": {
+          "type": "string",
+          "description": "Label atau koordinat lokasi check-out."
+        },
+        "checkOutNote": {
+          "type": "string",
+          "description": "Catatan opsional saat check-out."
+        },
+        "workDurationMinutes": {
+          "type": "integer",
+          "description": "Total durasi kerja dalam menit."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat check-in (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "dateKey",
+        "workMode",
+        "arrivalStatus",
+        "sessionStatus",
+        "checkInTimeText",
+        "checkInEpochMs",
+        "checkInLocation",
+        "workDurationMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaveRequest": {
+      "title": "LeaveRequest",
+      "description": "Pengajuan izin, sakit, atau cuti tahunan karyawan.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengguna pengaju."
+        },
+        "leaveType": {
+          "type": "string",
+          "enum": ["CUTI_TAHUNAN", "SAKIT", "IZIN"],
+          "description": "Jenis pengajuan izin atau cuti."
+        },
+        "startDateKey": {
+          "type": "string",
+          "description": "Tanggal mulai format yyyy-MM-dd."
+        },
+        "endDateKey": {
+          "type": "string",
+          "description": "Tanggal selesai format yyyy-MM-dd."
+        },
+        "totalDays": {
+          "type": "integer",
+          "description": "Jumlah hari pengajuan."
+        },
+        "reason": {
+          "type": "string",
+          "description": "Alasan pengajuan izin/cuti."
+        },
+        "requestStatus": {
+          "type": "string",
+          "enum": ["DIAJUKAN", "DISETUJUI", "DITOLAK", "DIBATALKAN"],
+          "description": "Status pengajuan."
+        },
+        "adminNote": {
+          "type": "string",
+          "description": "Catatan opsional dari admin saat menyetujui/menolak."
+        },
+        "reviewedBy": {
+          "type": "string",
+          "description": "Nama atau email admin yang meninjau."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat pengajuan dibuat (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat pembaruan terakhir (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "leaveType",
+        "startDateKey",
+        "endDateKey",
+        "totalDays",
+        "reason",
+        "requestStatus",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminMember": {
+      "title": "AdminMember",
+      "description": "Daftar pengguna yang memiliki hak akses admin/HRD.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "UID pengguna admin."
+        },
+        "email": {
+          "type": "string",
+          "description": "Email pengguna admin."
+        },
+        "addedBy": {
+          "type": "string",
+          "description": "Email admin yang menambahkan."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp server saat ditambahkan."
+        }
+      },
+      "required": ["userId", "email", "addedBy", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminMember" },
+      "description": "Dokumen keanggotaan admin HRD berdasarkan UID."
+    },
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/EmployeeProfile" },
+      "description": "Dokumen profil karyawan milik pengguna terautentikasi."
+    },
+    "/users/{userId}/attendances/{dateKey}": {
+      "schema": { "$ref": "#/entities/AttendanceRecord" },
+      "description": "Subkoleksi catatan absensi harian karyawan berdasarkan kunci tanggal."
+    },
+    "/users/{userId}/leaveRequests/{requestId}": {
+      "schema": { "$ref": "#/entities/LeaveRequest" },
+      "description": "Subkoleksi pengajuan izin, sakit, dan cuti karyawan."
+    }
+  }
+}

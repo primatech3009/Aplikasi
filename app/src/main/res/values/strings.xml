@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">PTS_HRIS</string>
+    <string name="auth_tagline">Sistem Absensi &amp; HRIS Karyawan</string>
+    <string name="auth_subtitle">Catat kehadiran harian, pantau jam kerja, dan ajukan izin atau cuti dalam satu aplikasi PTS_HRIS.</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_history">Riwayat</string>
+    <string name="nav_leave">Izin &amp; Cuti</string>
+    <string name="nav_admin">Admin</string>
+    <string name="nav_profile">Profil</string>
+    <string name="action_check_in">Absen Masuk</string>
+    <string name="action_check_out">Absen Pulang</string>
+    <string name="action_submit_leave">Ajukan Izin</string>
+    <string name="action_sign_out">Keluar Akun</string>
+    <string name="cd_brand_logo">Logo Brand PTS_HRIS</string>
+    <string name="cd_office_banner">Ilustrasi ruang kerja modern PTS_HRIS</string>
+    <string name="cd_empty_state">Ilustrasi meja kerja rapi tanpa riwayat absensi</string>
+</resources>

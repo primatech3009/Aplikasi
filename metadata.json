@@ -1,0 +1,6 @@
+{
+  "name": "PTS_HRIS",
+  "description": "Aplikasi absensi karyawan PTS_HRIS dengan check-in/check-out harian, riwayat kehadiran, pengajuan izin/cuti, dan dashboard admin HRD.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
